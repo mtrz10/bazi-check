@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bazi Analysis</title>
+<style>
+  :root {
+    --wood: #4caf50;
+    --fire: #f44336;
+    --earth: #ff9800;
+    --metal: #9e9e9e;
+    --water: #2196f3;
+    --wood-light: #e8f5e9;
+    --fire-light: #ffebee;
+    --earth-light: #fff3e0;
+    --metal-light: #f5f5f5;
+    --water-light: #e3f2fd;
+    --bg: #fafaf8;
+    --card: #ffffff;
+    --border: #e0ddd5;
+    --text: #2c2c2c;
+    --text-muted: #7a7a7a;
+    --positive: #2e7d32;
+    --positive-bg: #e8f5e9;
+    --negative: #c62828;
+    --negative-bg: #ffebee;
+    --neutral: #1565c0;
+    --neutral-bg: #e3f2fd;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    color: white;
+    padding: 2rem 1.5rem;
+    text-align: center;
+  }
+  .header h1 { font-size: 2rem; letter-spacing: 0.05em; margin-bottom: 0.25rem; }
+  .header p { opacity: 0.7; font-size: 0.9rem; }
+
+  .container { max-width: 960px; margin: 0 auto; padding: 1.5rem; }
+
+  /* ── SECTION HEADING ── */
+  .section-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin: 2rem 0 1rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 2px solid var(--border);
+  }
+
+  /* ── BIRTH CHART ── */
+  .birth-chart-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    border: 2px solid #333;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .pillar {
+    border-right: 1px solid #333;
+    display: flex;
+    flex-direction: column;
+  }
+  .pillar:last-child { border-right: none; }
+
+  .pillar-header {
+    background: #1a1a2e;
+    color: white;
+    text-align: center;
+    padding: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .pillar-stem, .pillar-branch {
+    padding: 0.75rem 0.5rem;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .pillar-branch { border-bottom: none; }
+
+  .chinese-char {
+    font-size: 2rem;
+    display: block;
+    line-height: 1;
+    margin-bottom: 0.2rem;
+  }
+  .pill-name { font-size: 0.85rem; font-weight: 600; }
+  .pill-sub { font-size: 0.72rem; color: var(--text-muted); }
+  .ten-god-badge {
+    display: inline-block;
+    margin-top: 0.3rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 999px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    background: #1a1a2e;
+    color: white;
+  }
+
+  .hidden-stems-row {
+    background: #f9f9f7;
+    padding: 0.5rem;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    gap: 0.3rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .hs-chip {
+    font-size: 0.65rem;
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    color: white;
+    font-weight: 600;
+  }
+
+  /* ── ELEMENT COLORS ── */
+  .el-Wood  { background: var(--wood);  color: white; }
+  .el-Fire  { background: var(--fire);  color: white; }
+  .el-Earth { background: var(--earth); color: white; }
+  .el-Metal { background: var(--metal); color: white; }
+  .el-Water { background: var(--water); color: white; }
+  .bg-Wood  { background: var(--wood-light); }
+  .bg-Fire  { background: var(--fire-light); }
+  .bg-Earth { background: var(--earth-light); }
+  .bg-Metal { background: var(--metal-light); }
+  .bg-Water { background: var(--water-light); }
+
+  /* ── DISTRIBUTION BAR ── */
+  .dist-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+  .dist-item { text-align: center; }
+  .dist-bar-wrap {
+    height: 80px;
+    background: var(--border);
+    border-radius: 4px;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+    margin-bottom: 0.3rem;
+  }
+  .dist-bar { width: 100%; transition: height 0.5s ease; border-radius: 4px 4px 0 0; }
+  .dist-label { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); }
+  .dist-val { font-size: 0.75rem; font-weight: 700; }
+
+  /* ── PROFILE CARDS ── */
+  .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media(max-width:600px){ .profile-grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+  }
+  .card h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 0.75rem; }
+
+  .traits-wrap { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .trait-chip {
+    background: #1a1a2e;
+    color: white;
+    font-size: 0.72rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 999px;
+  }
+
+  .reading-text { font-size: 0.88rem; color: #444; }
+
+  .career-list { list-style: none; }
+  .career-list li { font-size: 0.82rem; padding: 0.15rem 0; }
+  .career-list li::before { content: "→ "; color: var(--water); font-weight: 700; }
+
+  /* ── YEAR SELECTOR ── */
+  .year-selector-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+  .year-selector-row label { font-weight: 700; font-size: 0.9rem; }
+  .year-select {
+    padding: 0.5rem 1rem;
+    border: 2px solid #1a1a2e;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    background: white;
+    cursor: pointer;
+    outline: none;
+    color: #1a1a2e;
+  }
+
+  /* ── ANNUAL PILLAR CARD ── */
+  .annual-pillars {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  @media(max-width:500px){ .annual-pillars { grid-template-columns: 1fr; } }
+
+  .mini-pillar-card {
+    border-radius: 10px;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    background: white;
+  }
+  .mini-pillar-card h4 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 0.5rem; }
+  .mini-pillar-inner { display: flex; align-items: center; gap: 0.75rem; }
+  .mini-chinese { font-size: 2.2rem; line-height: 1; }
+  .mini-details .name { font-weight: 700; font-size: 0.95rem; }
+  .mini-details .sub { font-size: 0.75rem; color: var(--text-muted); }
+
+  /* ── CATEGORY TABS ── */
+  .cat-tabs {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+  .cat-tab {
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    border: 2px solid var(--border);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    background: white;
+    color: var(--text-muted);
+    transition: all 0.15s;
+  }
+  .cat-tab.active {
+    border-color: #1a1a2e;
+    background: #1a1a2e;
+    color: white;
+  }
+
+  /* ── READING ITEMS ── */
+  .reading-items { display: flex; flex-direction: column; gap: 0.75rem; }
+
+  .reading-item {
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    border-left: 4px solid transparent;
+    background: white;
+    border: 1px solid var(--border);
+  }
+  .reading-item.positive { border-left-color: var(--positive); background: var(--positive-bg); }
+  .reading-item.negative { border-left-color: var(--negative); background: var(--negative-bg); }
+
+  .reading-item-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; flex-wrap: wrap; }
+  .reading-item-name { font-weight: 700; font-size: 0.9rem; }
+  .kind-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    letter-spacing: 0.06em;
+  }
+  .kind-positive { background: var(--positive); color: white; }
+  .kind-negative { background: var(--negative); color: white; }
+  .kind-neutral  { background: var(--neutral);  color: white; }
+  .reading-item-text { font-size: 0.85rem; color: #444; }
+  .reading-item-count { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.3rem; }
+
+  .empty-state {
+    text-align: center;
+    padding: 2rem;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    background: white;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+  }
+
+  /* ── INTERACTION ITEMS ── */
+  .interaction-item {
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    background: #f5f5f5;
+    border: 1px solid var(--border);
+    margin-bottom: 0.5rem;
+  }
+  .interaction-type { font-size: 0.65rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.08em; }
+  .interaction-desc { font-size: 0.82rem; color: #444; margin-top: 0.2rem; }
+
+  /* ── LUCK CYCLE ── */
+  .luck-badge {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: #1a1a2e;
+    color: white;
+    margin-bottom: 0.5rem;
+  }
+
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>八字 Bazi Analysis</h1>
+  <p>Four Pillars of Destiny</p>
+</div>
+
+<div class="container" id="app">Loading...</div>
+
+<script>
+fetch('file.json')
+  .then(r => r.json())
+  .then(data => render(data))
+  .catch(e => {
+    document.getElementById('app').innerHTML = '<p style="color:red;padding:2rem">Error loading file.json: ' + e.message + '</p>';
+  });
+
+const EL_COLORS = { Wood:'el-Wood', Fire:'el-Fire', Earth:'el-Earth', Metal:'el-Metal', Water:'el-Water' };
+const BG_COLORS = { Wood:'bg-Wood', Fire:'bg-Fire', Earth:'bg-Earth', Metal:'bg-Metal', Water:'bg-Water' };
+
+function elChip(stem, text) {
+  const cls = EL_COLORS[stem.Element] || '';
+  return `<span class="hs-chip ${cls}" title="${stem.NameEnglish}">${text || stem.Chinese}</span>`;
+}
+
+function renderTenGodBadge(tg) {
+  if (!tg) return '';
+  return `<span class="ten-god-badge">${tg.Name}</span>`;
+}
+
+function renderPillarCell(pillar, label) {
+  const stem = pillar.Stem;
+  const branch = pillar.Branch;
+  const stemBg = BG_COLORS[stem.Element] || '';
+  const branchBg = BG_COLORS[branch.Element] || '';
+
+  const hiddenChips = (pillar.HiddenStems || []).map(hs =>
+    elChip(hs.Stem, hs.Stem.Chinese + ' ' + hs.Stem.Name)
+  ).join('');
+
+  return `
+  <div class="pillar">
+    <div class="pillar-header">${label}</div>
+    <div class="pillar-stem ${stemBg}">
+      <span class="chinese-char">${stem.Chinese}</span>
+      <div class="pill-name">${stem.Name}</div>
+      <div class="pill-sub">${stem.NameEnglish}</div>
+      ${renderTenGodBadge(pillar.StemTenGod)}
+    </div>
+    <div class="pillar-branch ${branchBg}">
+      <span class="chinese-char">${branch.Chinese}</span>
+      <div class="pill-name">${branch.Name}</div>
+      <div class="pill-sub">${branch.Animal} · ${branch.Element}</div>
+      ${renderTenGodBadge(pillar.BranchTenGod)}
+    </div>
+    <div class="hidden-stems-row" title="Hidden Stems">
+      ${hiddenChips}
+    </div>
+  </div>`;
+}
+
+function renderBirthChart(bc) {
+  const order = ['Year','Month','Day','Hour'];
+  const pillars = order.map(k => renderPillarCell(bc[k], k)).join('');
+
+  const dist = bc.TenGodDistribution;
+  const cats = ['ParallelDM','Output','Wealth','Power','Resource'];
+  const elMap = { ParallelDM:'Water', Output:'Wood', Wealth:'Fire', Power:'Earth', Resource:'Metal' };
+  const maxVal = Math.max(...cats.map(c => parseFloat(dist[c].Value)));
+
+  const distBars = cats.map(c => {
+    const d = dist[c];
+    const pct = (parseFloat(d.Value) / maxVal * 100).toFixed(0);
+    const elCls = EL_COLORS[d.Element] || '';
+    return `
+    <div class="dist-item">
+      <div class="dist-bar-wrap">
+        <div class="dist-bar ${elCls}" style="height:${pct}%"></div>
+      </div>
+      <div class="dist-val">${parseFloat(d.Value).toFixed(1)}</div>
+      <div class="dist-label">${c.replace('ParallelDM','Self')}</div>
+    </div>`;
+  }).join('');
+
+  return `
+  <p class="section-title">Birth Chart — Four Pillars</p>
+  <div class="birth-chart-grid">${pillars}</div>
+  <p class="section-title">Ten God Distribution</p>
+  <div class="dist-grid">${distBars}</div>`;
+}
+
+function renderProfile(profile) {
+  const pers = profile.personality;
+  const career = profile.career;
+
+  const traits = pers.Traits.map(t => `<span class="trait-chip">${t}</span>`).join('');
+
+  const careerHTML = (sec, title) => {
+    const careers = (sec.BestFitCareers || []).map(c => `<li>${c}</li>`).join('');
+    return `
+    <div>
+      <strong style="font-size:0.82rem;color:#444">${title}</strong>
+      <div style="font-size:0.78rem;color:var(--text-muted);margin:.3rem 0">${sec.CoreTraits}</div>
+      <ul class="career-list">${careers}</ul>
+    </div>`;
+  };
+
+  return `
+  <p class="section-title">Profile</p>
+  <div class="profile-grid">
+    <div class="card">
+      <h3>Personality · ${pers.Element} ${pers.YinYang}</h3>
+      <div class="traits-wrap">${traits}</div>
+      <p class="reading-text" style="margin-top:.75rem">${pers.Reading}</p>
+    </div>
+    <div class="card">
+      <h3>Career</h3>
+      ${careerHTML(career.Primary, 'Primary Path')}
+      <div style="margin-top:.75rem">${careerHTML(career.Secondary, 'Secondary Path')}</div>
+      <p class="reading-text" style="margin-top:.75rem">${career.Reading}</p>
+    </div>
+  </div>`;
+}
+
+function renderMiniPillar(pillar, title) {
+  if (!pillar) return '';
+  const stem = pillar.Stem;
+  const branch = pillar.Branch;
+  const stemBg = BG_COLORS[stem.Element] || '';
+  const branchBg = BG_COLORS[branch.Element] || '';
+  return `
+  <div class="mini-pillar-card">
+    <h4>${title}</h4>
+    <div class="mini-pillar-inner">
+      <div class="mini-chinese ${stemBg}" style="padding:.3rem .5rem;border-radius:6px">${stem.Chinese}</div>
+      <div class="mini-details">
+        <div class="name">${stem.Name} <small style="font-weight:400;color:var(--text-muted)">${stem.NameEnglish}</small></div>
+        <div class="sub">${renderTenGodBadge(pillar.StemTenGod)}</div>
+      </div>
+    </div>
+    <div class="mini-pillar-inner" style="margin-top:.5rem">
+      <div class="mini-chinese ${branchBg}" style="padding:.3rem .5rem;border-radius:6px">${branch.Chinese}</div>
+      <div class="mini-details">
+        <div class="name">${branch.Name} · ${branch.Animal}</div>
+        <div class="sub">${renderTenGodBadge(pillar.BranchTenGod)}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderReadingItems(items, interactions) {
+  if (!items || items.length === 0) {
+    return '<div class="empty-state">No data for this category.</div>';
+  }
+  const mainItems = items.map(item => {
+    const kindCls = item.Kind === 'positive' ? 'positive' : item.Kind === 'negative' ? 'negative' : '';
+    const badgeCls = item.Kind === 'positive' ? 'kind-positive' : item.Kind === 'negative' ? 'kind-negative' : 'kind-neutral';
+    return `
+    <div class="reading-item ${kindCls}">
+      <div class="reading-item-header">
+        <span class="reading-item-name">${item.Name}</span>
+        <span class="kind-badge ${badgeCls}">${item.Kind || 'neutral'}</span>
+      </div>
+      <div class="reading-item-text">${item.Reading}</div>
+      ${item.Count > 1 ? `<div class="reading-item-count">Strength: ${item.Count}x</div>` : ''}
+    </div>`;
+  }).join('');
+
+  let interHTML = '';
+  if (interactions && interactions.length > 0) {
+    const intItems = interactions.map(it => `
+    <div class="interaction-item">
+      <div class="interaction-type">${(it.InteractionType || '').replace(/_/g,' ')}</div>
+      <div class="interaction-desc">${it.BaseDescription || ''}</div>
+    </div>`).join('');
+    interHTML = `<div style="margin-top:1rem"><p style="font-size:.78rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);letter-spacing:.08em;margin-bottom:.5rem">Interactions</p>${intItems}</div>`;
+  }
+
+  return `<div class="reading-items">${mainItems}</div>${interHTML}`;
+}
+
+function renderYearSection(yearData, annualPillar) {
+  const cats = [
+    { key: 'wealth', label: 'Wealth', interKey: 'wealth_interactions' },
+    { key: 'health', label: 'Health', interKey: 'health_interactions' },
+    { key: 'family', label: 'Family', interKey: 'family_interactions' },
+    { key: 'relationship', label: 'Relationship', interKey: 'relationship_interactions' },
+    { key: 'social', label: 'Social', interKey: 'social_interactions' },
+    { key: 'role', label: 'Role', interKey: null },
+  ];
+
+  const tabsHTML = cats.map((c, i) => `
+    <button class="cat-tab${i === 0 ? ' active' : ''}" onclick="switchTab(this, 'cat-${yearData.year}-${c.key}')">${c.label}</button>
+  `).join('');
+
+  const pansHTML = cats.map((c, i) => {
+    const items = yearData[c.key];
+    const inters = c.interKey ? yearData[c.interKey] : null;
+    return `
+    <div id="cat-${yearData.year}-${c.key}" class="${i !== 0 ? 'hidden' : ''}">
+      ${renderReadingItems(items, inters)}
+    </div>`;
+  }).join('');
+
+  const lc = annualPillar && annualPillar.LuckCycle;
+  const lcHTML = lc ? `
+  <div style="margin-bottom:1rem">
+    <span class="luck-badge">Luck Cycle ${lc.StartYear}–${lc.EndYear}</span>
+    <div class="annual-pillars">
+      ${renderMiniPillar(annualPillar.Pillar, 'Annual Pillar')}
+      ${renderMiniPillar(lc.Pillar, 'Luck Cycle Pillar')}
+    </div>
+  </div>` : '';
+
+  return `
+  ${lcHTML}
+  <div class="cat-tabs">${tabsHTML}</div>
+  <div id="tabs-${yearData.year}">${pansHTML}</div>`;
+}
+
+function switchTab(btn, targetId) {
+  const tabsWrap = btn.closest('.cat-tabs');
+  tabsWrap.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+
+  const panelWrap = tabsWrap.nextElementSibling;
+  panelWrap.querySelectorAll(':scope > div').forEach(p => p.classList.add('hidden'));
+  document.getElementById(targetId).classList.remove('hidden');
+}
+
+function render(data) {
+  const bc = data.chart.birth_chart;
+  const annualPillarsMap = {};
+  (data.chart.annual_chart.Pillars || []).forEach(p => { annualPillarsMap[p.Year] = p; });
+
+  const years = data.years;
+  const defaultYear = years[0].year;
+
+  let yearOptionsHTML = years.map(y =>
+    `<option value="${y.year}">${y.year}</option>`
+  ).join('');
+
+  let yearPanelsHTML = years.map(y =>
+    `<div id="year-panel-${y.year}" class="${y.year !== defaultYear ? 'hidden' : ''}">
+      ${renderYearSection(y, annualPillarsMap[y.year])}
+    </div>`
+  ).join('');
+
+  const html = `
+    ${renderBirthChart(bc)}
+    ${renderProfile(data.profile)}
+
+    <p class="section-title">Annual Analysis</p>
+    <div class="year-selector-row">
+      <label for="yearSelect">Select Year:</label>
+      <select class="year-select" id="yearSelect" onchange="switchYear(this.value)">
+        ${yearOptionsHTML}
+      </select>
+    </div>
+    <div id="year-panels">${yearPanelsHTML}</div>
+  `;
+
+  document.getElementById('app').innerHTML = html;
+}
+
+function switchYear(year) {
+  document.querySelectorAll('[id^="year-panel-"]').forEach(el => el.classList.add('hidden'));
+  document.getElementById('year-panel-' + year).classList.remove('hidden');
+}
+</script>
+</body>
+</html>
