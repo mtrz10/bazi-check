@@ -38,14 +38,70 @@
     line-height: 1.6;
   }
 
+  /* ── NAVBAR ── */
+  .navbar {
+    background: #0a0a1a;
+    padding: 0.6rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .navbar-brand {
+    color: white;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    opacity: 0.9;
+    white-space: nowrap;
+  }
+  .navbar-right {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .navbar-right label {
+    color: rgba(255,255,255,0.55);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+  .person-select {
+    padding: 0.35rem 0.85rem;
+    border: 1.5px solid rgba(255,255,255,0.2);
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    background: rgba(255,255,255,0.07);
+    color: white;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+    min-width: 130px;
+  }
+  .person-select:hover { border-color: rgba(255,255,255,0.45); background: rgba(255,255,255,0.12); }
+  .person-select option { background: #1a1a2e; color: white; }
+
   .header {
     background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
     color: white;
-    padding: 2rem 1.5rem;
+    padding: 1.75rem 1.5rem 1.5rem;
     text-align: center;
   }
   .header h1 { font-size: 2rem; letter-spacing: 0.05em; margin-bottom: 0.25rem; }
-  .header p { opacity: 0.7; font-size: 0.9rem; }
+  .header-sub { opacity: 0.55; font-size: 0.82rem; margin-bottom: 0.5rem; }
+  .header-name {
+    font-size: 1.3rem;
+    font-weight: 700;
+    opacity: 0.95;
+    letter-spacing: 0.04em;
+  }
 
   .container { max-width: 960px; margin: 0 auto; padding: 1.5rem; }
 
@@ -321,89 +377,181 @@
   }
 
   .hidden { display: none; }
+
+  /* ── LOADING OVERLAY ── */
+  .loading-state {
+    text-align: center;
+    padding: 3rem;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+  }
 </style>
 </head>
 <body>
 
+<nav class="navbar">
+  <span class="navbar-brand">八字 Bazi Analysis</span>
+  <div class="navbar-right">
+    <label for="personSelect">Pilih Nama:</label>
+    <select id="personSelect" class="person-select" onchange="switchPerson(this.value)">
+      <option value="1. umie.json">Umie</option>
+      <option value="2. nura.json">Nura</option>
+      <option value="3. linda.json">Linda</option>
+      <option value="4. rian.json">Rian</option>
+      <option value="5. yuhlian.json">Yuhlian</option>
+      <option value="6. karim.json">Karim</option>
+    </select>
+  </div>
+</nav>
+
 <div class="header">
   <h1>八字 Bazi Analysis</h1>
-  <p>Four Pillars of Destiny</p>
+  <div class="header-sub">Four Pillars of Destiny</div>
+  <div class="header-name" id="headerName">Umie</div>
 </div>
 
-<div class="container" id="app">Loading...</div>
+<div class="container" id="app"><div class="loading-state">Loading...</div></div>
 
 <script>
-fetch('file.json')
-  .then(r => r.json())
-  .then(data => render(data))
-  .catch(e => {
-    document.getElementById('app').innerHTML = '<p style="color:red;padding:2rem">Error loading file.json: ' + e.message + '</p>';
-  });
+const PEOPLE = [
+  { name: 'Umie',    file: '1. umie.json' },
+  { name: 'Nura',    file: '2. nura.json' },
+  { name: 'Linda',   file: '3. linda.json' },
+  { name: 'Rian',    file: '4. rian.json' },
+  { name: 'Yuhlian', file: '5. yuhlian.json' },
+  { name: 'Karim',   file: '6. karim.json' },
+];
+
+function switchPerson(file) {
+  const person = PEOPLE.find(p => p.file === file);
+  document.getElementById('headerName').textContent = person ? person.name : '';
+  document.getElementById('app').innerHTML = '<div class="loading-state">Loading...</div>';
+  fetch(file)
+    .then(r => r.json())
+    .then(data => render(normalize(data)))
+    .catch(e => {
+      document.getElementById('app').innerHTML = '<p style="color:red;padding:2rem">Error loading ' + file + ': ' + e.message + '</p>';
+    });
+}
+
+switchPerson(PEOPLE[0].file);
+
+// Normalise old PascalCase format (karim.json) → camelCase format used by all other files
+function normalize(d) {
+  if (d.chart.birthChart) return d;
+
+  const bc = d.chart.birth_chart;
+  const ac = d.chart.annual_chart;
+  const nStem   = s => !s ? s : { index:s.Index, chinese:s.Chinese, name:s.Name, nameEnglish:s.NameEnglish, element:s.Element, elementChinese:s.ElementChinese, yinYang:s.YinYang };
+  const nTG     = t => !t ? t : { id:t.ID, key:t.Key, name:t.Name };
+  const nBranch = b => !b ? b : { ...nStem(b), animal:b.Animal, hiddenStems:(b.HiddenStems||[]).map(nStem) };
+  const nPillar = p => !p ? p : { stem:nStem(p.Stem), stemTenGod:nTG(p.StemTenGod), branch:nBranch(p.Branch), branchTenGod:nTG(p.BranchTenGod), hiddenStems:(p.HiddenStems||[]).map(hs=>({stem:nStem(hs.Stem),stemTenGod:nTG(hs.StemTenGod)})) };
+  const nLC     = lc => !lc ? lc : { startYear:lc.StartYear, endYear:lc.EndYear, isChildhood:lc.IsChildhood, pillar:nPillar(lc.Pillar) };
+  const nDist   = dt => ({ category:dt.Category, element:dt.Element, value:dt.Value });
+  const nRI     = i  => ({ id:i.ID, kind:i.Kind, title:i.Name, reading:i.Reading, note:i.Notes });
+  const nInter  = i  => ({ id:'', kind:'', title:(i.InteractionType||'').replace(/_/g,' '), reading:i.BaseDescription||'', note:'' });
+
+  return {
+    chart: {
+      birthChart: {
+        hour:  nPillar(bc.Hour),  day:   nPillar(bc.Day),
+        month: nPillar(bc.Month), year:  nPillar(bc.Year),
+        tenGodDistribution: {
+          parallelDm: nDist(bc.TenGodDistribution.ParallelDM),
+          output:     nDist(bc.TenGodDistribution.Output),
+          wealth:     nDist(bc.TenGodDistribution.Wealth),
+          power:      nDist(bc.TenGodDistribution.Power),
+          resource:   nDist(bc.TenGodDistribution.Resource),
+        }
+      },
+      annualChart: {
+        pillars: (ac.Pillars||[]).map(p => ({ year:p.Year, pillar:nPillar(p.Pillar), luckCycle:nLC(p.LuckCycle) }))
+      }
+    },
+    profile: {
+      personality: { element:d.profile.personality.Element, yinYang:d.profile.personality.YinYang, traits:d.profile.personality.Traits, excessTraits:d.profile.personality.ExcessTraits, reading:d.profile.personality.Reading },
+      career: {
+        primary:   { element:d.profile.career.Primary.Element,   coreTraits:d.profile.career.Primary.CoreTraits,   bestFitCareers:d.profile.career.Primary.BestFitCareers,   workStyleThatFits:d.profile.career.Primary.WorkStyleThatFits,   reading:d.profile.career.Primary.Reading },
+        secondary: { element:d.profile.career.Secondary.Element, coreTraits:d.profile.career.Secondary.CoreTraits, bestFitCareers:d.profile.career.Secondary.BestFitCareers, workStyleThatFits:d.profile.career.Secondary.WorkStyleThatFits, reading:d.profile.career.Secondary.Reading },
+        reading: d.profile.career.Reading
+      }
+    },
+    years: (d.years||[]).map(y => ({
+      year: y.year,
+      wealthReadings:                  (y.wealth||[]).map(nRI),
+      wealthInteractionReadings:       (y.wealth_interactions||[]).map(nInter),
+      healthReadings:                  (y.health||[]).map(nRI),
+      healthInteractionReadings:       (y.health_interactions||[]).map(nInter),
+      familyReadings:                  (y.family||[]).map(nRI),
+      familyInteractionReadings:       (y.family_interactions||[]).map(nInter),
+      relationshipReadings:            (y.relationship||[]).map(nRI),
+      relationshipInteractionReadings: (y.relationship_interactions||[]).map(nInter),
+      socialReadings:                  (y.social||[]).map(nRI),
+      socialInteractionReadings:       (y.social_interactions||[]).map(nInter),
+      roleReadings:                    (y.role||[]).map(nRI),
+    }))
+  };
+}
 
 const EL_COLORS = { Wood:'el-Wood', Fire:'el-Fire', Earth:'el-Earth', Metal:'el-Metal', Water:'el-Water' };
 const BG_COLORS = { Wood:'bg-Wood', Fire:'bg-Fire', Earth:'bg-Earth', Metal:'bg-Metal', Water:'bg-Water' };
 
 function elChip(stem, text) {
-  const cls = EL_COLORS[stem.Element] || '';
-  return `<span class="hs-chip ${cls}" title="${stem.NameEnglish}">${text || stem.Chinese}</span>`;
+  const cls = EL_COLORS[stem.element] || '';
+  return `<span class="hs-chip ${cls}" title="${stem.nameEnglish}">${text || stem.chinese}</span>`;
 }
 
 function renderTenGodBadge(tg) {
   if (!tg) return '';
-  return `<span class="ten-god-badge">${tg.Name}</span>`;
+  return `<span class="ten-god-badge">${tg.name}</span>`;
 }
 
 function renderPillarCell(pillar, label) {
-  const stem = pillar.Stem;
-  const branch = pillar.Branch;
-  const stemBg = BG_COLORS[stem.Element] || '';
-  const branchBg = BG_COLORS[branch.Element] || '';
-
-  const hiddenChips = (pillar.HiddenStems || []).map(hs =>
-    elChip(hs.Stem, hs.Stem.Chinese + ' ' + hs.Stem.Name)
+  const stem   = pillar.stem;
+  const branch = pillar.branch;
+  const stemBg   = BG_COLORS[stem.element]   || '';
+  const branchBg = BG_COLORS[branch.element] || '';
+  const hiddenChips = (pillar.hiddenStems || []).map(hs =>
+    elChip(hs.stem, hs.stem.chinese + ' ' + hs.stem.name)
   ).join('');
-
   return `
   <div class="pillar">
     <div class="pillar-header">${label}</div>
     <div class="pillar-stem ${stemBg}">
-      <span class="chinese-char">${stem.Chinese}</span>
-      <div class="pill-name">${stem.Name}</div>
-      <div class="pill-sub">${stem.NameEnglish}</div>
-      ${renderTenGodBadge(pillar.StemTenGod)}
+      <span class="chinese-char">${stem.chinese}</span>
+      <div class="pill-name">${stem.name}</div>
+      <div class="pill-sub">${stem.nameEnglish}</div>
+      ${renderTenGodBadge(pillar.stemTenGod)}
     </div>
     <div class="pillar-branch ${branchBg}">
-      <span class="chinese-char">${branch.Chinese}</span>
-      <div class="pill-name">${branch.Name}</div>
-      <div class="pill-sub">${branch.Animal} · ${branch.Element}</div>
-      ${renderTenGodBadge(pillar.BranchTenGod)}
+      <span class="chinese-char">${branch.chinese}</span>
+      <div class="pill-name">${branch.name}</div>
+      <div class="pill-sub">${branch.animal} · ${branch.element}</div>
+      ${renderTenGodBadge(pillar.branchTenGod)}
     </div>
-    <div class="hidden-stems-row" title="Hidden Stems">
-      ${hiddenChips}
-    </div>
+    <div class="hidden-stems-row" title="Hidden Stems">${hiddenChips}</div>
   </div>`;
 }
 
 function renderBirthChart(bc) {
-  const order = ['Year','Month','Day','Hour'];
-  const pillars = order.map(k => renderPillarCell(bc[k], k)).join('');
+  const order  = ['hour','day','month','year'];
+  const labels = { hour:'Hour', day:'Day', month:'Month', year:'Year' };
+  const pillars = order.map(k => renderPillarCell(bc[k], labels[k])).join('');
 
-  const dist = bc.TenGodDistribution;
-  const cats = ['ParallelDM','Output','Wealth','Power','Resource'];
-  const elMap = { ParallelDM:'Water', Output:'Wood', Wealth:'Fire', Power:'Earth', Resource:'Metal' };
-  const maxVal = Math.max(...cats.map(c => parseFloat(dist[c].Value)));
+  const dist  = bc.tenGodDistribution;
+  const cats  = ['parallelDm','output','wealth','power','resource'];
+  const lbls2 = { parallelDm:'Self', output:'Output', wealth:'Wealth', power:'Power', resource:'Resource' };
+  const maxVal = Math.max(...cats.map(c => parseFloat(dist[c].value)));
 
   const distBars = cats.map(c => {
-    const d = dist[c];
-    const pct = (parseFloat(d.Value) / maxVal * 100).toFixed(0);
-    const elCls = EL_COLORS[d.Element] || '';
+    const d   = dist[c];
+    const pct = (parseFloat(d.value) / maxVal * 100).toFixed(0);
+    const elCls = EL_COLORS[d.element] || '';
     return `
     <div class="dist-item">
-      <div class="dist-bar-wrap">
-        <div class="dist-bar ${elCls}" style="height:${pct}%"></div>
-      </div>
-      <div class="dist-val">${parseFloat(d.Value).toFixed(1)}</div>
-      <div class="dist-label">${c.replace('ParallelDM','Self')}</div>
+      <div class="dist-bar-wrap"><div class="dist-bar ${elCls}" style="height:${pct}%"></div></div>
+      <div class="dist-val">${parseFloat(d.value).toFixed(1)}</div>
+      <div class="dist-label">${lbls2[c]}</div>
     </div>`;
   }).join('');
 
@@ -415,17 +563,16 @@ function renderBirthChart(bc) {
 }
 
 function renderProfile(profile) {
-  const pers = profile.personality;
+  const pers   = profile.personality;
   const career = profile.career;
-
-  const traits = pers.Traits.map(t => `<span class="trait-chip">${t}</span>`).join('');
+  const traits = (pers.traits||[]).map(t => `<span class="trait-chip">${t}</span>`).join('');
 
   const careerHTML = (sec, title) => {
-    const careers = (sec.BestFitCareers || []).map(c => `<li>${c}</li>`).join('');
+    const careers = (sec.bestFitCareers || []).map(c => `<li>${c}</li>`).join('');
     return `
     <div>
       <strong style="font-size:0.82rem;color:#444">${title}</strong>
-      <div style="font-size:0.78rem;color:var(--text-muted);margin:.3rem 0">${sec.CoreTraits}</div>
+      <div style="font-size:0.78rem;color:var(--text-muted);margin:.3rem 0">${sec.coreTraits}</div>
       <ul class="career-list">${careers}</ul>
     </div>`;
   };
@@ -434,40 +581,40 @@ function renderProfile(profile) {
   <p class="section-title">Profile</p>
   <div class="profile-grid">
     <div class="card">
-      <h3>Personality · ${pers.Element} ${pers.YinYang}</h3>
+      <h3>Personality · ${pers.element} ${pers.yinYang}</h3>
       <div class="traits-wrap">${traits}</div>
-      <p class="reading-text" style="margin-top:.75rem">${pers.Reading}</p>
+      <p class="reading-text" style="margin-top:.75rem">${pers.reading}</p>
     </div>
     <div class="card">
       <h3>Career</h3>
-      ${careerHTML(career.Primary, 'Primary Path')}
-      <div style="margin-top:.75rem">${careerHTML(career.Secondary, 'Secondary Path')}</div>
-      <p class="reading-text" style="margin-top:.75rem">${career.Reading}</p>
+      ${careerHTML(career.primary, 'Primary Path')}
+      <div style="margin-top:.75rem">${careerHTML(career.secondary, 'Secondary Path')}</div>
+      <p class="reading-text" style="margin-top:.75rem">${career.reading}</p>
     </div>
   </div>`;
 }
 
 function renderMiniPillar(pillar, title) {
   if (!pillar) return '';
-  const stem = pillar.Stem;
-  const branch = pillar.Branch;
-  const stemBg = BG_COLORS[stem.Element] || '';
-  const branchBg = BG_COLORS[branch.Element] || '';
+  const stem   = pillar.stem;
+  const branch = pillar.branch;
+  const stemBg   = BG_COLORS[stem.element]   || '';
+  const branchBg = BG_COLORS[branch.element] || '';
   return `
   <div class="mini-pillar-card">
     <h4>${title}</h4>
     <div class="mini-pillar-inner">
-      <div class="mini-chinese ${stemBg}" style="padding:.3rem .5rem;border-radius:6px">${stem.Chinese}</div>
+      <div class="mini-chinese ${stemBg}" style="padding:.3rem .5rem;border-radius:6px">${stem.chinese}</div>
       <div class="mini-details">
-        <div class="name">${stem.Name} <small style="font-weight:400;color:var(--text-muted)">${stem.NameEnglish}</small></div>
-        <div class="sub">${renderTenGodBadge(pillar.StemTenGod)}</div>
+        <div class="name">${stem.name} <small style="font-weight:400;color:var(--text-muted)">${stem.nameEnglish}</small></div>
+        <div class="sub">${renderTenGodBadge(pillar.stemTenGod)}</div>
       </div>
     </div>
     <div class="mini-pillar-inner" style="margin-top:.5rem">
-      <div class="mini-chinese ${branchBg}" style="padding:.3rem .5rem;border-radius:6px">${branch.Chinese}</div>
+      <div class="mini-chinese ${branchBg}" style="padding:.3rem .5rem;border-radius:6px">${branch.chinese}</div>
       <div class="mini-details">
-        <div class="name">${branch.Name} · ${branch.Animal}</div>
-        <div class="sub">${renderTenGodBadge(pillar.BranchTenGod)}</div>
+        <div class="name">${branch.name} · ${branch.animal}</div>
+        <div class="sub">${renderTenGodBadge(pillar.branchTenGod)}</div>
       </div>
     </div>
   </div>`;
@@ -478,16 +625,16 @@ function renderReadingItems(items, interactions) {
     return '<div class="empty-state">No data for this category.</div>';
   }
   const mainItems = items.map(item => {
-    const kindCls = item.Kind === 'positive' ? 'positive' : item.Kind === 'negative' ? 'negative' : '';
-    const badgeCls = item.Kind === 'positive' ? 'kind-positive' : item.Kind === 'negative' ? 'kind-negative' : 'kind-neutral';
+    const kindCls  = item.kind === 'positive' ? 'positive' : item.kind === 'negative' ? 'negative' : '';
+    const badgeCls = item.kind === 'positive' ? 'kind-positive' : item.kind === 'negative' ? 'kind-negative' : 'kind-neutral';
     return `
     <div class="reading-item ${kindCls}">
       <div class="reading-item-header">
-        <span class="reading-item-name">${item.Name}</span>
-        <span class="kind-badge ${badgeCls}">${item.Kind || 'neutral'}</span>
+        <span class="reading-item-name">${item.title}</span>
+        <span class="kind-badge ${badgeCls}">${item.kind || 'neutral'}</span>
       </div>
-      <div class="reading-item-text">${item.Reading}</div>
-      ${item.Count > 1 ? `<div class="reading-item-count">Strength: ${item.Count}x</div>` : ''}
+      <div class="reading-item-text">${item.reading}</div>
+      ${item.note ? `<div class="reading-item-count">${item.note}</div>` : ''}
     </div>`;
   }).join('');
 
@@ -495,8 +642,8 @@ function renderReadingItems(items, interactions) {
   if (interactions && interactions.length > 0) {
     const intItems = interactions.map(it => `
     <div class="interaction-item">
-      <div class="interaction-type">${(it.InteractionType || '').replace(/_/g,' ')}</div>
-      <div class="interaction-desc">${it.BaseDescription || ''}</div>
+      <div class="interaction-type">${it.title}</div>
+      <div class="interaction-desc">${it.reading}</div>
     </div>`).join('');
     interHTML = `<div style="margin-top:1rem"><p style="font-size:.78rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);letter-spacing:.08em;margin-bottom:.5rem">Interactions</p>${intItems}</div>`;
   }
@@ -506,12 +653,12 @@ function renderReadingItems(items, interactions) {
 
 function renderYearSection(yearData, annualPillar) {
   const cats = [
-    { key: 'wealth', label: 'Wealth', interKey: 'wealth_interactions' },
-    { key: 'health', label: 'Health', interKey: 'health_interactions' },
-    { key: 'family', label: 'Family', interKey: 'family_interactions' },
-    { key: 'relationship', label: 'Relationship', interKey: 'relationship_interactions' },
-    { key: 'social', label: 'Social', interKey: 'social_interactions' },
-    { key: 'role', label: 'Role', interKey: null },
+    { key: 'wealthReadings',       label: 'Wealth',       interKey: 'wealthInteractionReadings' },
+    { key: 'healthReadings',       label: 'Health',       interKey: 'healthInteractionReadings' },
+    { key: 'familyReadings',       label: 'Family',       interKey: 'familyInteractionReadings' },
+    { key: 'relationshipReadings', label: 'Relationship', interKey: 'relationshipInteractionReadings' },
+    { key: 'socialReadings',       label: 'Social',       interKey: 'socialInteractionReadings' },
+    { key: 'roleReadings',         label: 'Role',         interKey: null },
   ];
 
   const tabsHTML = cats.map((c, i) => `
@@ -527,13 +674,13 @@ function renderYearSection(yearData, annualPillar) {
     </div>`;
   }).join('');
 
-  const lc = annualPillar && annualPillar.LuckCycle;
+  const lc = annualPillar && annualPillar.luckCycle;
   const lcHTML = lc ? `
   <div style="margin-bottom:1rem">
-    <span class="luck-badge">Luck Cycle ${lc.StartYear}–${lc.EndYear}</span>
+    <span class="luck-badge">Luck Cycle ${lc.startYear}–${lc.endYear}</span>
     <div class="annual-pillars">
-      ${renderMiniPillar(annualPillar.Pillar, 'Annual Pillar')}
-      ${renderMiniPillar(lc.Pillar, 'Luck Cycle Pillar')}
+      ${renderMiniPillar(annualPillar.pillar, 'Annual Pillar')}
+      ${renderMiniPillar(lc.pillar, 'Luck Cycle Pillar')}
     </div>
   </div>` : '';
 
@@ -547,34 +694,32 @@ function switchTab(btn, targetId) {
   const tabsWrap = btn.closest('.cat-tabs');
   tabsWrap.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
   btn.classList.add('active');
-
   const panelWrap = tabsWrap.nextElementSibling;
   panelWrap.querySelectorAll(':scope > div').forEach(p => p.classList.add('hidden'));
   document.getElementById(targetId).classList.remove('hidden');
 }
 
 function render(data) {
-  const bc = data.chart.birth_chart;
+  const bc = data.chart.birthChart;
   const annualPillarsMap = {};
-  (data.chart.annual_chart.Pillars || []).forEach(p => { annualPillarsMap[p.Year] = p; });
+  (data.chart.annualChart.pillars || []).forEach(p => { annualPillarsMap[p.year] = p; });
 
-  const years = data.years;
+  const years       = data.years;
   const defaultYear = years[0].year;
 
-  let yearOptionsHTML = years.map(y =>
+  const yearOptionsHTML = years.map(y =>
     `<option value="${y.year}">${y.year}</option>`
   ).join('');
 
-  let yearPanelsHTML = years.map(y =>
+  const yearPanelsHTML = years.map(y =>
     `<div id="year-panel-${y.year}" class="${y.year !== defaultYear ? 'hidden' : ''}">
       ${renderYearSection(y, annualPillarsMap[y.year])}
     </div>`
   ).join('');
 
-  const html = `
+  document.getElementById('app').innerHTML = `
     ${renderBirthChart(bc)}
     ${renderProfile(data.profile)}
-
     <p class="section-title">Annual Analysis</p>
     <div class="year-selector-row">
       <label for="yearSelect">Select Year:</label>
@@ -584,8 +729,6 @@ function render(data) {
     </div>
     <div id="year-panels">${yearPanelsHTML}</div>
   `;
-
-  document.getElementById('app').innerHTML = html;
 }
 
 function switchYear(year) {
